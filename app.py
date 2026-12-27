@@ -78,15 +78,6 @@ h1, h2, h3 { color: #174d2b; }
     margin-right: 0.5rem;
 }
 
-.card {
-    background: #ffffff;
-    border: 1px solid #e3ecdf;
-    border-radius: 16px;
-    padding: 1.4rem 1.6rem;
-    box-shadow: 0 2px 10px rgba(23, 77, 43, 0.06);
-    margin-bottom: 1.2rem;
-}
-
 .badge {
     display: inline-block;
     border-radius: 999px;
@@ -322,28 +313,26 @@ if models_error:
 
 # ---------------- STEP 1: IMAGE INPUT ----------------
 
-st.markdown('<div class="card">', unsafe_allow_html=True)
-st.subheader("1️⃣ Provide a plant image")
+with st.container(border=True):
+    st.subheader("1️⃣ Provide a plant image")
 
-input_mode = st.radio(
-    "Choose image source",
-    ["📁 Upload Image", "📷 Live Camera"],
-    horizontal=True,
-    label_visibility="collapsed",
-)
-
-uploaded_image = None
-if input_mode == "📁 Upload Image":
-    uploaded_image = st.file_uploader(
-        "Choose a plant image (JPG / PNG)",
-        type=["jpg", "jpeg", "png"],
-        key="plant_uploader",
+    input_mode = st.radio(
+        "Choose image source",
+        ["📁 Upload Image", "📷 Live Camera"],
+        horizontal=True,
+        label_visibility="collapsed",
     )
-else:
-    st.caption("Allow camera permission when your browser asks for it.")
-    uploaded_image = st.camera_input("Capture plant image", key="plant_camera")
 
-st.markdown('</div>', unsafe_allow_html=True)
+    uploaded_image = None
+    if input_mode == "📁 Upload Image":
+        uploaded_image = st.file_uploader(
+            "Choose a plant image (JPG / PNG)",
+            type=["jpg", "jpeg", "png"],
+            key="plant_uploader",
+        )
+    else:
+        st.caption("Allow camera permission when your browser asks for it.")
+        uploaded_image = st.camera_input("Capture plant image", key="plant_camera")
 
 
 # ---------------- STEP 2: PREVIEW + IDENTIFY ----------------
@@ -358,29 +347,28 @@ if uploaded_image is not None:
 
     image = Image.open(uploaded_image).convert("RGB")
 
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.subheader("2️⃣ Preview & identify")
+    with st.container(border=True):
+        st.subheader("2️⃣ Preview & identify")
 
-    col_img, col_action = st.columns([1, 1.2], gap="large")
-    with col_img:
-        st.image(image, caption="Selected plant image", use_container_width=True)
+        col_img, col_action = st.columns([1, 1.2], gap="large")
+        with col_img:
+            st.image(image, caption="Selected plant image", use_container_width=True)
 
-    with col_action:
-        st.markdown("#### Ready for analysis")
-        st.write(
-            "The AI will first verify the photo contains a plant, "
-            "then identify the species and classify it as crop or weed."
-        )
-        st.markdown("<br>", unsafe_allow_html=True)
-        identify = st.button("🔍 Identify Plant", use_container_width=True)
-
-    st.markdown('</div>', unsafe_allow_html=True)
+        with col_action:
+            st.markdown("#### Ready for analysis")
+            st.write(
+                "The AI will first verify the photo contains a plant, "
+                "then identify the species and classify it as crop or weed."
+            )
+            st.markdown("<br>", unsafe_allow_html=True)
+            identify = st.button("🔍 Identify Plant", use_container_width=True)
 
     if identify:
         with st.spinner("Analyzing plant image..."):
             plant_probability = check_plant(image)
             if plant_probability < plant_gate:
                 st.session_state["result"] = {"is_plant": False}
+                add_history("Not a plant", 0.0, "Rejected")
             else:
                 species, confidence, prediction = predict_plant(image)
                 st.session_state["result"] = {
@@ -390,17 +378,17 @@ if uploaded_image is not None:
                     "predictions": prediction,
                     "plant_probability": plant_probability,
                 }
+                add_history(species, confidence,
+                            "Crop" if species in CROPS else "Weed")
 
 
 # ---------------- RESULTS ----------------
 
 result = st.session_state.get("result")
 
-if result is not None:
-    st.markdown('<div class="card">', unsafe_allow_html=True)
-    st.subheader("3️⃣ Results")
-
-    if not result.get("is_plant", True):
+if result is not None and not result.get("is_plant", True):
+    with st.container(border=True):
+        st.subheader("3️⃣ Results")
         st.markdown(
             '<span class="badge badge-warn">❌ NOT A PLANT</span>',
             unsafe_allow_html=True,
@@ -410,15 +398,15 @@ if result is not None:
             "This doesn't look like a plant, crop or weed. "
             "Please try a clearer photo of a single plant."
         )
-        st.markdown('</div>', unsafe_allow_html=True)
-    else:
+
+elif result is not None:
+    with st.container(border=True):
+        st.subheader("3️⃣ Results")
+
         species = result["species"]
         confidence = result["confidence"]
         prediction = result["predictions"]
         is_crop = species in CROPS
-        kind = "Crop" if is_crop else "Weed"
-
-        add_history(species, confidence, kind)
 
         if confidence < confidence_threshold:
             st.markdown(
@@ -443,9 +431,8 @@ if result is not None:
             st.metric("Confidence", f"{confidence * 100:.1f}%")
             st.progress(confidence)
 
-        st.markdown('</div>', unsafe_allow_html=True)
-
-        # ---- Detail tabs ----
+    # ---- Detail tabs ----
+    with st.container(border=True):
         tab_info, tab_scores, tab_safety, tab_history = st.tabs(
             ["📋 Guidance", "📊 All Scores", "🧪 Herbicide Safety", "🕘 History"]
         )
