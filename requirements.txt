@@ -1,7 +1,10 @@
 streamlit==1.62.0
-tensorflow==2.19.0
 numpy>=1.26,<2.4
 pillow>=10.0.0
 h5py>=3.11.0
 plotly==7.0.0
 pandas>=2.0.0
+
+# Optional: tensorflow enables the TensorFlow engine. The app ships with a
+# pure-NumPy inference engine (numpy_engine.py) so it is not required.
+# tensorflow>=2.20
