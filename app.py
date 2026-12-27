@@ -29,12 +29,17 @@ BASE_DIR = Path(__file__).resolve().parent
 
 CROPS = ["Common wheat", "Maize", "Sugar beet"]
 
-# Optional dependencies
+# Inference engines: TensorFlow preferred, pure-NumPy fallback
+tf = None
 try:
     import tensorflow as tf
-    TF_AVAILABLE = True
+    ENGINE = "tensorflow"
 except ImportError:
-    TF_AVAILABLE = False
+    try:
+        from numpy_engine import NumpyCNN
+        ENGINE = "numpy"
+    except ImportError:
+        ENGINE = None
 
 try:
     import plotly.express as px
@@ -129,8 +134,12 @@ section[data-testid="stSidebar"] h3 { color: #14532d; }
 
 @st.cache_resource
 def load_models():
-    species_model = tf.keras.models.load_model(BASE_DIR / "species_model.keras")
-    validation_model = tf.keras.models.load_model(BASE_DIR / "validation_model.keras")
+    if ENGINE == "tensorflow":
+        species_model = tf.keras.models.load_model(BASE_DIR / "species_model.keras")
+        validation_model = tf.keras.models.load_model(BASE_DIR / "validation_model.keras")
+    else:
+        species_model = NumpyCNN(BASE_DIR / "species_model.keras")
+        validation_model = NumpyCNN(BASE_DIR / "validation_model.keras")
     return species_model, validation_model
 
 
@@ -149,8 +158,11 @@ try:
 except Exception:
     class_names = []
 
-if not TF_AVAILABLE:
-    models_error = "TensorFlow is not installed. Run `pip install tensorflow`."
+if ENGINE is None:
+    models_error = (
+        "No inference engine available. Install `tensorflow` "
+        "or `h5py` (NumPy fallback). Run `pip install -r requirements.txt`."
+    )
 else:
     try:
         species_model, validation_model = load_models()
@@ -282,6 +294,8 @@ with st.sidebar:
 
     if models_error:
         st.error("⚠️ Models not loaded")
+    elif ENGINE == "numpy":
+        st.success("✅ Models ready (NumPy engine)")
     else:
         st.success("✅ Models ready")
 
