@@ -143,15 +143,21 @@ def load_class_names():
 species_model = validation_model = None
 models_error = None
 
+# Class names come from JSON and do not need TensorFlow.
+try:
+    class_names = load_class_names()
+except Exception:
+    class_names = []
+
 if not TF_AVAILABLE:
     models_error = "TensorFlow is not installed. Run `pip install tensorflow`."
 else:
     try:
         species_model, validation_model = load_models()
-        class_names = load_class_names()
     except Exception as exc:
         models_error = f"Could not load model files: {exc}"
-        class_names = []
+
+models_ready = species_model is not None and validation_model is not None
 
 
 # ---------------- HELPERS ----------------
@@ -276,7 +282,7 @@ with st.sidebar:
 
     if models_error:
         st.error("⚠️ Models not loaded")
-    elif species_model is not None:
+    else:
         st.success("✅ Models ready")
 
     with st.expander("🌾 Supported crops"):
@@ -306,9 +312,9 @@ st.markdown("""
 if models_error:
     st.error(
         f"**Models could not be loaded.** {models_error}\n\n"
-        "Make sure `species_model.keras` and `validation_model.keras` are in the app folder."
+        "Make sure `species_model.keras` and `validation_model.keras` are in the app folder. "
+        "Species info and the weed library below still work."
     )
-    st.stop()
 
 
 # ---------------- STEP 1: IMAGE INPUT ----------------
@@ -361,7 +367,13 @@ if uploaded_image is not None:
                 "then identify the species and classify it as crop or weed."
             )
             st.markdown("<br>", unsafe_allow_html=True)
-            identify = st.button("🔍 Identify Plant", use_container_width=True)
+            identify = st.button(
+                "🔍 Identify Plant",
+                use_container_width=True,
+                disabled=not models_ready,
+            )
+            if not models_ready:
+                st.caption("⚠️ Identification is disabled until the models load.")
 
     if identify:
         with st.spinner("Analyzing plant image..."):
